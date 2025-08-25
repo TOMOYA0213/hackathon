@@ -49,7 +49,32 @@ export function bindEvents(){
   document.querySelectorAll('#main-nav button[data-view]').forEach(btn=>btn.addEventListener('click',()=>{ showView(btn.getAttribute('data-view')); if(btn.getAttribute('data-view')==='quests') refreshQuestList(); if(btn.getAttribute('data-view')==='mypage') refreshMyPage(); if(btn.getAttribute('data-view')==='friends') refreshFriends(); if(btn.getAttribute('data-view')==='ranking') refreshRanking(); if(btn.getAttribute('data-view')==='settings') refreshSettings(); }));
   document.querySelector('#logoutBtn').addEventListener('click',()=>{ localStorage.removeItem('sq_session'); showView('auth'); refreshHeader(); refreshAuthList(); });
   // 認証
-  document.querySelector('#reg-submit').addEventListener('click', async()=>{ const name=document.querySelector('#reg-name').value.trim(); const email=document.querySelector('#reg-email').value.trim(); const pw=document.querySelector('#reg-password').value; if(!name||!email||!pw) return showToast('未入力の項目がある'); try{ await register({name,email,password:pw}); showToast('登録完了。ログインしてください'); refreshAuthList(); }catch(e){ showToast(e.message); } });
+  document.querySelector('#reg-submit').addEventListener('click', async()=>{
+    const name=document.querySelector('#reg-name').value.trim();
+    const email=document.querySelector('#reg-email').value.trim();
+    const pw=document.querySelector('#reg-password').value;
+    
+    if(!name || !email || !pw) {
+        return showToast('すべての項目を入力してください');
+    }
+
+    const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/;
+    if (!emailPattern.test(email)) {
+        return showToast('有効なメールアドレスの形式ではありません');
+    }
+
+    if (pw.length < 8) {
+        return showToast('パスワードは8文字以上で入力してください');
+    }
+    
+    try{
+        await register({name,email,password:pw});
+        showToast('登録完了。ログインしてください');
+        refreshAuthList();
+    }catch(e){
+        showToast(e.message);
+    }
+  });
   document.querySelector('#login-submit').addEventListener('click', async()=>{ const email=document.querySelector('#login-email').value.trim(); const pw=document.querySelector('#login-password').value; try{ const u=await login({email,password:pw}); maybeSeed(u.id); refreshHeader(); showView('home'); refreshHome(); refreshQuestList(); refreshMyPage(); refreshFriends(); refreshRanking(); refreshSettings(); }catch(e){ showToast(e.message); } });
   // ボーナス
   document.querySelector('#claim-login-bonus').addEventListener('click',()=>{ const u=currentUser(); if(!u) return; const r=claimBonus(u.id, xpRequired); if(r.ok){ showToast(`ログインボーナス +${r.reward}XP (連続${r.streak}日)`); refreshHome(); refreshMyPage(); } });
