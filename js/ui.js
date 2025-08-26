@@ -15,7 +15,7 @@ export function refreshHeader(){ const u=currentUser(); $('#header-user').textCo
 export function refreshHome(){ const u=currentUser(); if(!u) return; // 今日のクエスト
   const list=listQuests(u.id); const wrap=$('#today-quests'); wrap.innerHTML=''; document.querySelector('#no-quests-hint').style.display=list.length?'none':'block';
   for(const q of list){ const item=document.createElement('div'); item.className='card'; item.innerHTML=`<div class="between"><div><h3>${q.title}</h3><div class="small muted">カテゴリ: ${q.category||'-'} / 難易度: ${q.difficulty} / 基礎XP: ${q.xpBase}</div>${q.requiresSteps? `<div class="small">歩数連動: 目標 ${q.stepGoal} 歩</div>`:''}</div><div class="right" style="gap:8px"><button class="btn" data-edit="${q.id}">編集</button><button class="btn btn-ac" data-complete="${q.id}">達成</button></div></div>`; wrap.appendChild(item);} 
-  wrap.onclick=(e)=>{ const id=e.target.getAttribute('data-edit'); const cid=e.target.getAttribute('data-complete'); if(id){ showView('quests'); loadQuestForm(id);} if(cid){ const q=list.find(x=>x.id===cid); if(q) { completeQuest(u.id,q,getSteps,addXp,xpRequired); refreshHome(); refreshMyPage(); refreshRanking(); } } };
+  wrap.onclick=(e)=>{ const id=e.target.getAttribute('data-edit'); const cid=e.target.getAttribute('data-complete'); if(id){ showView('quests'); loadQuestForm(id);} if(cid){ const q=list.find(x=>x.id===cid); if(q) { const latestUser = currentUser(); completeQuest(latestUser.id,q,getSteps,addXp,xpRequired); refreshHome(); refreshMyPage(); refreshRanking(); } } };
   // ステータス
   document.querySelector('#stat-level').textContent=u.level; document.querySelector('#stat-xp').textContent=u.xp; const need=xpRequired(u.level); const pct=Math.min(99, Math.floor(u.xp/need*100)); document.querySelector('#xpbar-fill').style.width=pct+'%'; document.querySelector('#xp-to-next').textContent=(need - u.xp);
   // 歩数
@@ -92,3 +92,55 @@ export function bindEvents(){
   document.querySelector('#export-btn').addEventListener('click',()=>{ const blob=new Blob([JSON.stringify({users:readUsers(), session:JSON.parse(localStorage.getItem('sq_session')||'null'), perUser:Object.fromEntries(readUsers().map(u=>[u.id, readUserData(u.id)]))}, null, 2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='selfquest_backup.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); });
   document.querySelector('#import-file').addEventListener('change', async(e)=>{ const file=e.target.files[0]; if(!file) return; try{ const text=await file.text(); const obj=JSON.parse(text); if(obj.users) writeUsers(obj.users); if(obj.session) localStorage.setItem('sq_session', JSON.stringify(obj.session)); if(obj.perUser){ for(const [uid,data] of Object.entries(obj.perUser)) writeUserData(uid,data); } showToast('インポート完了'); refreshAuthList(); if(currentUser()){ refreshHeader(); showView('home'); refreshHome(); refreshQuestList(); refreshMyPage(); refreshFriends(); refreshRanking(); refreshSettings(); } }catch(err){ showToast('インポート失敗: '+err.message); } });
 }
+
+export async function showRandomPokemon() { // <--- "export" を追加
+  const TOTAL_POKEMON = 1025;
+  const randomId = Math.floor(Math.random() * TOTAL_POKEMON) + 1;
+
+  const displayArea = document.getElementById('levelup-pokemon-display');
+  if (!displayArea) {
+    console.error('表示エリア #levelup-pokemon-display が見つかりません。');
+    return;
+  }
+
+  displayArea.innerHTML = '';
+  displayArea.style.display = 'block';
+
+  try {
+    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${randomId}`);
+    if (!response.ok) throw new Error('APIからのデータ取得に失敗');
+    const pokemonData = await response.json();
+
+    const pokemonImage = pokemonData.sprites.front_default;
+    const speciesUrl = pokemonData.species.url;
+
+    const speciesResponse = await fetch(speciesUrl);
+    if (!speciesResponse.ok) throw new Error('ポケモン種族データの取得に失敗');
+    const speciesData = await speciesResponse.json();
+
+    let pokemonName = pokemonData.name.charAt(0).toUpperCase() + pokemonData.name.slice(1); // デフォルトは英語名
+    
+    const jaNameObject = speciesData.names.find(nameInfo => nameInfo.language.name === 'ja-Hrkt');
+    if (jaNameObject) {
+      pokemonName = jaNameObject.name; 
+    }
+
+    displayArea.innerHTML = `
+      <div class="levelup-reward card">
+        <h3>レベルアップ！</h3>
+        <p>新しいポケモン「${pokemonName}」と出会った！</p>
+        <img src="${pokemonImage}" alt="${pokemonName}の画像" style="width: 120px; image-rendering: pixelated;">
+      </div>
+    `;
+    // 5秒後に自動で消す
+    setTimeout(() => {
+      displayArea.style.display = 'none';
+    }, 5000);
+
+  } catch (error) {
+    console.error('エラー:', error);
+    displayArea.innerHTML = '<p>ポケモンの表示に失敗しました。</p>';
+  }
+}
+
+
