@@ -1,3 +1,4 @@
+import { showRandomPokemon } from './ui.js';
 import { sha256Hex, showToast } from './utils.js';
 import { readUsers, writeUsers, setSession, getSession, readUserData, writeUserData } from './storage.js';
 
@@ -23,9 +24,12 @@ export function saveUser(user){ const users=readUsers(); const i=users.findIndex
 export function addXp(user, amount, xpRequired){
   user.xp += amount;
   while(user.xp >= xpRequired(user.level)){
-    user.xp -= xpRequired(user.level);
-    user.level += 1;
-    showToast(`レベルアップ！ Lv.${user.level}`);
+    console.log('レベルアップを検知！ポケモン表示処理を呼び出します。'); 
+    
+    user.xp -= xpRequired(user.level);
+    user.level += 1;
+    showToast(`レベルアップ！ Lv.${user.level}`);
+    showRandomPokemon();
   }
   saveUser(user);
 }
